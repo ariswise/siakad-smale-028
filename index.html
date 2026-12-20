@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIAKAD SMALE 028 | Sistem Informasi Akademik SMALE 028</title>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <!-- SheetJS / XLSX -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <!-- jsPDF & jsPDF-AutoTable -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      padding-bottom: 56px;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeIn 0.25s ease-out; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- GLOBAL LOADING OVERLAY -->
+  <div id="loadingOverlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-[100] hidden items-center justify-center">
+    <div class="bg-white rounded-2xl shadow-2xl px-8 py-6 flex flex-col items-center gap-3 border border-slate-200">
+      <div class="w-10 h-10 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <p id="loadingText" class="text-sm font-semibold text-slate-700">Memproses data...</p>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-[95] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- STICKY HEADER -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-blue-600 text-white flex items-center justify-center shadow-md shrink-0">
+          <i data-lucide="graduation-cap" class="w-6 h-6"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight truncate">SIAKAD SMALE 028</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 font-medium truncate">Sistem Informasi Akademik SMALE 028</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <span id="connBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span class="hidden sm:inline">Penyimpanan Lokal</span>
+          <span class="sm:hidden">Lokal</span>
+        </span>
+        <button id="btnLogout" onclick="logout()" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Keluar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- ==================== LOGIN VIEW ==================== -->
+    <section id="loginView" class="animate-fade grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch max-w-5xl mx-auto mt-2 sm:mt-6">
+      <!-- Sisi Kiri: Papan Informasi BK -->
+      <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+        <div class="px-6 py-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="megaphone" class="w-4 h-4 text-indigo-600"></i>
+            <h2 class="text-sm font-bold text-slate-800">Papan Informasi BK</h2>
+          </div>
+          <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-100">Info Akademik</span>
+        </div>
+        <div id="infoBoardContainer" class="flex-1 p-6 flex items-center justify-center bg-gradient-to-br from-slate-50 via-white to-indigo-50/40 min-h-[280px]">
+          <!-- Fallback card atau gambar kustom -->
+        </div>
+      </div>
+
+      <!-- Sisi Kanan: Form Login -->
+      <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-8 flex flex-col justify-center">
+        <div class="mb-6">
+          <h2 class="text-xl font-extrabold text-slate-900">Masuk ke SIAKAD</h2>
+          <p class="text-xs text-slate-500 mt-1">Pilih peran Anda untuk mengakses rekapitulasi nilai & peringkat.</p>
+        </div>
+
+        <!-- Tabs Login -->
+        <div class="grid grid-cols-2 p-1 bg-slate-100 rounded-xl mb-6">
+          <button type="button" id="tabLoginSiswa" onclick="switchLoginTab('siswa')" class="py-2 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm transition">
+            Login Siswa
+          </button>
+          <button type="button" id="tabLoginAdmin" onclick="switchLoginTab('admin')" class="py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">
+            Login Admin
+          </button>
+        </div>
+
+        <!-- Form Siswa -->
+        <form id="formLoginSiswa" onsubmit="handleLoginSiswa(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">NIS (Nomor Induk Siswa)</label>
+            <div class="relative">
+              <i data-lucide="id-card" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="loginNis" type="text" required placeholder="Contoh: 2023001" class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">NISN (10 Digit)</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="loginNisn" type="password" inputmode="numeric" required placeholder="Masukkan 10 digit NISN" class="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+              <button type="button" onclick="togglePassword('loginNisn', 'eyeNisn')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <i id="eyeNisn" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-200 transition flex items-center justify-center gap-2">
+            <i data-lucide="log-in" class="w-4 h-4"></i>
+            <span>Masuk Portal Siswa</span>
+          </button>
+        </form>
+
+        <!-- Form Admin -->
+        <form id="formLoginAdmin" onsubmit="handleLoginAdmin(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Username Admin</label>
+            <div class="relative">
+              <i data-lucide="user-cog" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="loginAdminUser" type="text" required placeholder="admin" class="w-full pl-9 pr-3 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Password Admin</label>
+            <div class="relative">
+              <i data-lucide="key-round" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="loginAdminPass" type="password" required placeholder="••••••••" class="w-full pl-9 pr-10 py-2.5 text-sm rounded-xl border border-slate-300 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 outline-none" />
+              <button type="button" onclick="togglePassword('loginAdminPass', 'eyeAdmin')" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                <i id="eyeAdmin" data-lucide="eye" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+          <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold shadow-md transition flex items-center justify-center gap-2">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Masuk Dashboard Admin</span>
+          </button>
+          <p class="text-[11px] text-center text-slate-400">Default awal: <b>admin</b> / <b>smale028</b></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== PORTAL SISWA VIEW ==================== -->
+    <section id="studentView" class="hidden animate-fade space-y-5">
+      <!-- Kartu Identitas Siswa -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="stuName" class="text-lg sm:text-xl font-extrabold text-slate-900">-</h2>
+              <span id="stuMutasiBadge" class="hidden px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-700 border border-purple-200"></span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+              NIS / NISN: <span id="stuIds" class="font-semibold text-slate-700 tabular-nums">-</span>
+              <span class="mx-1.5 text-slate-300">•</span>
+              Kelas: <span id="stuKelas" class="font-semibold text-slate-700">-</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Kartu Peringkat Eligible -->
+        <div id="stuEligibleCard" class="flex items-center gap-4 bg-slate-50 rounded-xl px-4 py-3 border border-slate-200">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-500 uppercase tracking-wide">Peringkat Eligible</p>
+            <p id="stuEligibleRank" class="text-lg font-extrabold text-slate-900 tabular-nums">-</p>
+          </div>
+          <div id="stuStatusIcon" class="w-10 h-10 rounded-full flex items-center justify-center" title=""></div>
+        </div>
+      </div>
+
+      <!-- 2 Tombol Tab Utama Portal Siswa -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex bg-white p-1 rounded-xl border border-slate-200 shadow-xs">
+          <button id="stuTabNilai" onclick="switchStudentTab('nilai')" class="px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+            <span>Lihat Rekapitulasi Perkembangan Nilai & Peringkat</span>
+          </button>
+          <button id="stuTabTka" onclick="switchStudentTab('tka')" class="px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2">
+            <i data-lucide="award" class="w-4 h-4"></i>
+            <span>Lihat Skor TKA</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Konten Nilai & Peringkat -->
+      <div id="stuPanelNilai" class="space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <i data-lucide="trending-up" class="w-4 h-4 text-indigo-600"></i>
+              Tren Rata-Rata Nilai per Semester
+            </h3>
+            <div class="h-60"><canvas id="stuLineChart"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-800 mb-3 flex items-center gap-2">
+              <i data-lucide="bar-chart-3" class="w-4 h-4 text-emerald-600"></i>
+              Perbandingan Rata-Rata per Mata Pelajaran
+            </h3>
+            <div class="h-60"><canvas id="stuBarChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-800">Rincian Nilai Mata Pelajaran & Peringkat per Semester</h3>
+          </div>
+          <div id="stuTableWrapper" class="overflow-x-auto custom-scroll"></div>
+        </div>
+
+        <!-- Pernyataan Siswa & Tombol Unduh PDF -->
+        <div id="stuStatementBox" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <label class="flex items-start gap-3 cursor-pointer max-w-3xl">
+            <input id="stuConfirmCheck" type="checkbox" class="mt-1 w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span class="text-xs sm:text-sm text-slate-700 leading-relaxed">
+              Saya menyatakan bahwa nilai yang terdapat pada tabel diatas telah saya koreksi & sesuai dengan rapor asli yang saya miliki.
+            </span>
+          </label>
+          <button onclick="downloadStudentPdf(currentStudentNis, document.getElementById('stuConfirmCheck').checked, false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-md shadow-emerald-100 transition flex items-center justify-center gap-2 shrink-0">
+            <i data-lucide="file-down" class="w-4 h-4"></i>
+            <span>Unduh Rekap Nilai (A4)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab Konten Skor TKA -->
+      <div id="stuPanelTka" class="hidden space-y-5">
+        <div id="stuTkaContent" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ADMIN DASHBOARD VIEW ==================== -->
+    <section id="adminView" class="hidden animate-fade space-y-5">
+      <!-- Top Bar Admin -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Dashboard Administrator</h2>
+          <p class="text-xs text-slate-500">Kelola data nilai rapor, skor TKA, pemeringkatan eligible, dan sinkronisasi Google Sheets.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 px-3 py-2 rounded-xl border border-slate-200">
+            <input id="toggleHideRank" type="checkbox" onchange="toggleHideRankSetting(this.checked)" class="sr-only peer" />
+            <div class="w-9 h-5 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute relative after:top-[2px] after:left-[2px] after:bg-white after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-rose-500"></div>
+            <span class="text-xs font-semibold text-slate-700">Sembunyikan Peringkat Eligible (Siswa)</span>
+          </label>
+          <button onclick="syncFromGas(true)" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Sinkronkan Data</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigasi 6 Tab Admin -->
+      <div class="flex overflow-x-auto custom-scroll gap-1.5 pb-1">
+        <button onclick="switchAdminTab('rank')" id="admTabBtn-rank" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-indigo-600 text-white shadow-sm flex items-center gap-1.5">
+          <i data-lucide="trophy" class="w-3.5 h-3.5"></i> 1. Peringkat & Eligible
+        </button>
+        <button onclick="switchAdminTab('tka')" id="admTabBtn-tka" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
+          <i data-lucide="award" class="w-3.5 h-3.5"></i> 2. Skor TKA
+        </button>
+        <button onclick="switchAdminTab('upload')" id="admTabBtn-upload" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
+          <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i> 3. Unggah Leger Excel
+        </button>
+        <button onclick="switchAdminTab('manual')" id="admTabBtn-manual" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
+          <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> 4. Input / Edit Manual
+        </button>
+        <button onclick="switchAdminTab('charts')" id="admTabBtn-charts" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
+          <i data-lucide="pie-chart" class="w-3.5 h-3.5"></i> 5. Grafik Analitik
+        </button>
+        <button onclick="switchAdminTab('config')" id="admTabBtn-config" class="adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5">
+          <i data-lucide="settings" class="w-3.5 h-3.5"></i> 6. Kriteria Eligible & GAS
+        </button>
+      </div>
+
+      <!-- TAB 1: PERINGKAT & ELIGIBLE -->
+      <div id="admTab-rank" class="adm-panel space-y-4">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-[11px] font-semibold text-slate-500">Total Siswa Terdata</p>
+            <p id="statTotalSiswa" class="text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-[11px] font-semibold text-slate-500">Populasi Semester 5</p>
+            <p id="statPopSem5" class="text-2xl font-extrabold text-blue-600 mt-1 tabular-nums">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-[11px] font-semibold text-slate-500">Siswa Eligible</p>
+            <p id="statEligible" class="text-2xl font-extrabold text-emerald-600 mt-1 tabular-nums">0</p>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+            <p class="text-[11px] font-semibold text-slate-500">Siswa Mutasi / Verifikasi</p>
+            <p id="statMutasi" class="text-2xl font-extrabold text-purple-600 mt-1 tabular-nums">0</p>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+            <input id="fltSearch" type="text" oninput="renderAdminRankTable()" placeholder="Cari Nama / NIS / NISN..." class="lg:col-span-2 px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-indigo-500" />
+            <select id="fltMode" onchange="renderAdminRankTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-indigo-500">
+              <option value="cum">Kumulatif (Sem 1-5)</option>
+              <option value="1">Semester 1</option>
+              <option value="2">Semester 2</option>
+              <option value="3">Semester 3</option>
+              <option value="4">Semester 4</option>
+              <option value="5">Semester 5</option>
+            </select>
+            <select id="fltKelas" onchange="renderAdminRankTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-indigo-500">
+              <option value="">Semua Kelas</option>
+            </select>
+            <select id="fltStatus" onchange="renderAdminRankTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-indigo-500">
+              <option value="">Semua Status</option>
+              <option value="Eligible">Eligible</option>
+              <option value="Tidak Eligible">Tidak Eligible</option>
+              <option value="Menunggu Verifikasi">Menunggu Verifikasi</option>
+            </select>
+            <select id="fltSort" onchange="renderAdminRankTable()" class="px-3 py-2 text-xs rounded-xl border border-slate-300 outline-none focus:border-indigo-500">
+              <option value="avg_desc">Rerata Tertinggi</option>
+              <option value="avg_asc">Rerata Terendah</option>
+              <option value="nama_asc">Nama A–Z</option>
+              <option value="nis_asc">NIS Naik</option>
+            </select>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold text-slate-500">Sumber Rerata & Peringkat:</span>
+              <select id="rankSourceMode" onchange="changeRankSource(this.value)" class="px-2.5 py-1.5 text-xs font-bold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700 outline-none">
+                <option value="AUTO">AUTO (Hitung Otomatis)</option>
+                <option value="MANUAL">MANUAL (Override/Impor)</option>
+              </select>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openImportOverrideModal()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="file-up" class="w-3.5 h-3.5"></i> Input / Impor Rerata & Peringkat
+              </button>
+              <button onclick="exportRankExcel()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Ekspor Excel
+              </button>
+              <button onclick="openClearAllModal1()" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Seluruh Data
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Bilah Keterangan Ikon -->
+          <div class="px-4 py-2 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-600">
+            <span class="font-bold text-slate-700">Keterangan:</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Eligible</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="x-circle" class="w-3.5 h-3.5 text-rose-500"></i> Tidak Eligible</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="clock" class="w-3.5 h-3.5 text-amber-500"></i> Menunggu Verifikasi</span>
+            <span class="text-slate-300">|</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-600"></i> Rincian & PDF</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="sliders" class="w-3.5 h-3.5 text-amber-600"></i> Edit Rerata & Peringkat</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="pencil" class="w-3.5 h-3.5 text-blue-600"></i> Edit Nilai Mapel</span>
+            <span class="inline-flex items-center gap-1"><i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-600"></i> Hapus Siswa</span>
+          </div>
+
+          <div class="overflow-x-auto custom-scroll">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-slate-100 text-[11px] font-bold text-slate-600 uppercase tracking-wider">
+                <tr>
+                  <th class="px-3 py-3 text-center w-10">No</th>
+                  <th class="px-3 py-3 whitespace-nowrap">NIS / NISN</th>
+                  <th class="px-3 py-3 min-w-[180px]">Nama Siswa</th>
+                  <th class="px-3 py-3 whitespace-nowrap">Kelas</th>
+                  <th class="px-3 py-3 text-center">Sem</th>
+                  <th class="px-3 py-3 text-right min-w-[115px] whitespace-nowrap">Rerata</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">Peringkat Kelas</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">Peringkat Paralel</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">Peringkat Eligible</th>
+                  <th class="px-3 py-3 text-center">Status</th>
+                  <th class="px-3 py-3 text-center whitespace-nowrap">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admRankTbody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SKOR TKA -->
+      <div id="admTab-tka" class="adm-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Manajemen Skor TKA (Tes Kemampuan Akademik)</h3>
+              <p class="text-xs text-slate-500">3 Mapel Wajib (Bahasa Indonesia, Matematika, Bahasa Inggris) + 2 Mapel Pilihan Dinamis.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="downloadTkaTemplate()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Template Excel TKA
+              </button>
+              <label class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer">
+                <i data-lucide="upload" class="w-3.5 h-3.5"></i> Unggah Excel TKA
+                <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handleTkaUpload(event)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row gap-2 items-start sm:items-center">
+            <span class="text-xs font-semibold text-slate-700 whitespace-nowrap">Saran Mapel Pilihan (pisahkan koma):</span>
+            <input id="tkaSuggestionsInput" type="text" class="flex-1 w-full px-3 py-1.5 text-xs rounded-lg border border-slate-300" placeholder="Fisika, Kimia, Biologi, Ekonomi, Geografi, Sosiologi, Sejarah..." />
+            <button onclick="saveTkaSuggestions()" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white text-xs font-semibold">Simpan Saran</button>
+          </div>
+
+          <!-- Form Input Satuan TKA -->
+          <form onsubmit="saveTkaSingle(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2 border-t border-slate-100">
+            <input id="tkaNis" required placeholder="NIS" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <input id="tkaNama" required placeholder="Nama Lengkap" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <input id="tkaKelas" required placeholder="Kelas (cth: XII IPA 1)" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <div class="grid grid-cols-3 gap-1.5">
+              <input id="tkaBind" type="number" step="0.01" placeholder="B.Ind" class="px-2 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="tkaMtk" type="number" step="0.01" placeholder="Mtk" class="px-2 py-2 text-xs rounded-xl border border-slate-300" />
+              <input id="tkaBing" type="number" step="0.01" placeholder="B.Ing" class="px-2 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <input id="tkaPil1Name" list="tkaPilList" placeholder="Mapel Pilihan 1" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <input id="tkaPil1Score" type="number" step="0.01" placeholder="Skor Pilihan 1" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <input id="tkaPil2Name" list="tkaPilList" placeholder="Mapel Pilihan 2" class="px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <div class="flex gap-2">
+              <input id="tkaPil2Score" type="number" step="0.01" placeholder="Skor Pilihan 2" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan</button>
+            </div>
+            <datalist id="tkaPilList"></datalist>
+          </form>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto custom-scroll">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-100 text-[11px] font-bold text-slate-600 uppercase">
+              <tr>
+                <th class="px-3 py-3 text-center">Rank</th>
+                <th class="px-3 py-3">NIS</th>
+                <th class="px-3 py-3">Nama</th>
+                <th class="px-3 py-3">Kelas</th>
+                <th class="px-3 py-3 text-center">B. Ind</th>
+                <th class="px-3 py-3 text-center">Mtk</th>
+                <th class="px-3 py-3 text-center">B. Ing</th>
+                <th class="px-3 py-3">Pilihan 1</th>
+                <th class="px-3 py-3">Pilihan 2</th>
+                <th class="px-3 py-3 text-right">Rerata</th>
+                <th class="px-3 py-3 text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admTkaTbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 3: UNGGAH LEGER EXCEL -->
+      <div id="admTab-upload" class="adm-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Unggah Leger Nilai Excel Multi-Sheet</h3>
+              <p class="text-xs text-slate-500">Mendukung sheet Semester 1 s.d. Semester 5 otomatis. Kunci unik: <code>NIS_S{Semester}</code> dan angka 0 depan NISN otomatis dipulihkan (10 digit).</p>
+            </div>
+            <button onclick="downloadLegerTemplate()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold flex items-center gap-2">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-600"></i> Unduh Template Leger (Sem 1-5)
+            </button>
+          </div>
+          <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl p-8 cursor-pointer bg-slate-50/50 transition">
+            <i data-lucide="upload-cloud" class="w-10 h-10 text-indigo-500 mb-2"></i>
+            <span class="text-sm font-bold text-slate-700">Klik untuk memilih berkas Excel (.xlsx / .xls)</span>
+            <span class="text-xs text-slate-500 mt-1">Pratinjau akan muncul sebelum disimpan</span>
+            <input type="file" accept=".xlsx,.xls" class="hidden" onchange="handleLegerFile(event)" />
+          </label>
+        </div>
+
+        <div id="legerPreviewCard" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-5 py-3 border-b border-slate-200 flex items-center justify-between bg-indigo-50/50">
+            <span id="legerPreviewCount" class="text-xs font-bold text-indigo-800">0 baris siap disimpan</span>
+            <button onclick="commitLegerPreview()" class="px-4 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="save" class="w-3.5 h-3.5"></i> Simpan & Kirim Batch
+            </button>
+          </div>
+          <div class="overflow-x-auto custom-scroll max-h-96">
+            <table id="legerPreviewTable" class="w-full text-left text-xs"></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: INPUT / EDIT MANUAL -->
+      <div id="admTab-manual" class="adm-panel hidden">
+        <form onsubmit="saveManualRecord(event)" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-800">Input / Edit Nilai Rapor Satuan per Semester</h3>
+              <p class="text-xs text-slate-500">Saat Semester diubah, nilai mata pelajaran, kelas, tahun pelajaran, dan status mutasi otomatis berganti.</p>
+            </div>
+            <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200 cursor-pointer">
+              <input id="manIsMutasi" type="checkbox" onchange="toggleMutasiBox()" class="w-4 h-4 rounded text-purple-600" />
+              <span class="text-xs font-bold text-purple-700">Tandai Semester Ini sebagai Siswa Mutasi</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">NIS *</label>
+              <input id="manNis" required onchange="loadManualStudentSemester()" placeholder="2023001" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">NISN (10 Digit) *</label>
+              <input id="manNisn" required placeholder="0012345678" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Nama Lengkap *</label>
+              <input id="manNama" required placeholder="Nama Lengkap Siswa" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Semester</label>
+              <select id="manSem" onchange="loadManualStudentSemester()" class="w-full px-3 py-2 text-xs font-bold rounded-xl border border-indigo-300 bg-indigo-50/50">
+                <option value="1">Semester 1</option>
+                <option value="2">Semester 2</option>
+                <option value="3">Semester 3</option>
+                <option value="4">Semester 4</option>
+                <option value="5">Semester 5</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Kelas</label>
+              <input id="manKelas" required placeholder="XII IPA 1" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Tahun Pelajaran</label>
+              <input id="manTapel" placeholder="2025/2026" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+          </div>
+
+          <!-- Grid Nilai Mapel Utama -->
+          <div>
+            <h4 class="text-xs font-bold text-slate-700 mb-2">Nilai Mata Pelajaran Utama (kosongkan jika tidak ada)</h4>
+            <div id="manSubjectsGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+          </div>
+
+          <!-- Box Mapel Khusus Mutasi -->
+          <div id="manMutasiBox" class="hidden p-4 rounded-xl bg-purple-50/70 border border-purple-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-purple-800">Mata Pelajaran Khusus Sekolah Asal (Siswa Mutasi)</h4>
+              <button type="button" onclick="addMutasiExtraRow()" class="px-2.5 py-1 rounded-lg bg-purple-600 text-white text-[11px] font-bold">+ Tambah Mapel</button>
+            </div>
+            <div id="manMutasiRows" class="space-y-2"></div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <button type="button" onclick="resetManualForm()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Reset Form</button>
+            <button type="submit" class="px-6 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-md flex items-center gap-2">
+              <i data-lucide="save" class="w-4 h-4"></i> Simpan Data Semester
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- TAB 5: GRAFIK ANALITIK -->
+      <div id="admTab-charts" class="adm-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Tren Rata-Rata Nilai Angkatan per Semester</h3>
+            <div class="h-64"><canvas id="admTrendChart"></canvas></div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+            <h3 class="text-sm font-bold text-slate-800 mb-3">Distribusi Status Kelayakan Eligible</h3>
+            <div class="h-64"><canvas id="admEligiblePie"></canvas></div>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">Sebaran Jumlah Peserta Eligible per Kelas (Khusus Kelas XII)</h3>
+          <div class="h-64"><canvas id="admKelasBar"></canvas></div>
+        </div>
+        <div class="space-y-3">
+          <h3 class="text-sm font-bold text-slate-800">Tren Rata-Rata per Mata Pelajaran (Semester 1–5)</h3>
+          <div id="admSubjectChartsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- TAB 6: KRITERIA ELIGIBLE & GAS -->
+      <div id="admTab-config" class="adm-panel hidden space-y-5">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <!-- Kriteria Eligible & GAS -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i> Kriteria Eligible & Koneksi GAS
+            </h3>
+            <div class="grid grid-cols-3 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Kuota Eligible (%)</label>
+                <input id="cfgQuota" type="number" min="1" max="100" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Min. Rata-Rata</label>
+                <input id="cfgMinAvg" type="number" step="0.01" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Min. Semester</label>
+                <input id="cfgMinSem" type="number" min="1" max="5" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">URL Web App Google Apps Script (.../exec)</label>
+              <input id="cfgGasUrl" type="url" placeholder="https://script.google.com/macros/s/..../exec" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveConfigFromUi()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">Simpan Konfigurasi</button>
+              <button onclick="testGasConnection()" class="px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">Uji Koneksi GAS</button>
+              <button onclick="copyShareLink()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Salin Link Siap Bagikan</button>
+              <button onclick="fixAllNisnPadding()" class="px-3 py-2 rounded-xl bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold">Pulihkan 0 Depan NISN</button>
+              <button onclick="resetLockedRanks()" class="px-3 py-2 rounded-xl bg-purple-50 text-purple-700 border border-purple-200 text-xs font-semibold">Reset Kunci Peringkat Mutasi</button>
+            </div>
+          </div>
+
+          <!-- Papan Info Login & Keamanan Admin -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="image" class="w-4 h-4 text-emerald-600"></i> Papan Informasi Login & Keamanan
+            </h3>
+            <div class="space-y-2">
+              <label class="block text-[11px] font-bold text-slate-600">Upload Gambar Infografis (Otomatis Kompresi)</label>
+              <input type="file" accept="image/*" onchange="handleInfoImageUpload(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+              <input id="cfgInfoUrl" type="url" placeholder="Atau tempel URL gambar..." class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            </div>
+            <div class="grid grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Username Admin Baru</label>
+                <input id="cfgAdminUser" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Password Admin Baru</label>
+                <input id="cfgAdminPass" type="text" class="w-full px-3 py-2 text-xs rounded-xl border border-slate-300" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="saveAdminSecurity()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Simpan Akun Admin</button>
+              <button onclick="clearLocalBrowserCache()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-600 border border-rose-200 text-xs font-semibold">Kosongkan Cache Lokal Browser</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Manajemen Mata Pelajaran & Urutan -->
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800">Manajemen Mata Pelajaran & Urutan</h3>
+            <button onclick="sortSubjectsAZ()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-semibold">Urutkan A–Z</button>
+          </div>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input id="newSubjCode" placeholder="Kode (cth: MAT)" class="sm:w-36 px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <input id="newSubjName" placeholder="Nama Mata Pelajaran" class="flex-1 px-3 py-2 text-xs rounded-xl border border-slate-300" />
+            <button onclick="addSubject()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">+ Tambah Mapel</button>
+          </div>
+          <div id="subjectsConfigList" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FIXED FOOTER -->
+  <footer class="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-11 flex items-center justify-between text-[11px] sm:text-xs text-slate-500 font-medium">
+      <span class="truncate font-semibold text-slate-700">SIAKAD SMALE 028</span>
+      <span class="truncate">Dikembangkan Oleh : <b class="text-slate-800">Aris Wicaksono, S.Pd.</b></span>
+    </div>
+  </footer>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Modal Edit Rerata & Peringkat (Override) -->
+  <div id="overrideModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900">Edit Rerata & Peringkat</h3>
+        <button onclick="closeModal('overrideModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <input type="hidden" id="ovNis" />
+        <div>
+          <label class="font-semibold text-slate-600">Mode / Semester</label>
+          <select id="ovMode" onchange="loadOverrideDefaults()" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300 font-semibold">
+            <option value="cum">Kumulatif (Eligible Sem 1-5)</option>
+            <option value="1">Semester 1</option>
+            <option value="2">Semester 2</option>
+            <option value="3">Semester 3</option>
+            <option value="4">Semester 4</option>
+            <option value="5">Semester 5</option>
+          </select>
+        </div>
+        <div>
+          <label class="font-semibold text-slate-600">Nilai Rerata (Manual)</label>
+          <input id="ovAvg" type="number" step="0.01" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="font-semibold text-slate-600">Peringkat Kelas (cth: 1 / 36)</label>
+            <input id="ovRankKelas" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+          <div>
+            <label class="font-semibold text-slate-600">Peringkat Paralel / Eligible</label>
+            <input id="ovRankParalel" type="text" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-300" />
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('overrideModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">Batal</button>
+        <button onclick="saveOverrideModal()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">Simpan Override</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Hapus Seluruh Data (2 Tahap) -->
+  <div id="clearAllModal1" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center gap-3 text-rose-600">
+        <i data-lucide="alert-triangle" class="w-7 h-7"></i>
+        <h3 class="text-base font-extrabold">Peringatan Tahap 1</h3>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">Anda akan menghapus <b>SELURUH data nilai siswa dan skor TKA</b> dari aplikasi dan Google Sheets. Tindakan ini tidak dapat dibatalkan.</p>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('clearAllModal1')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Batal</button>
+        <button onclick="closeModal('clearAllModal1'); openModal('clearAllModal2');" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+  <div id="clearAllModal2" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-base font-extrabold text-rose-700">Konfirmasi Akhir (Tahap 2)</h3>
+      <p class="text-xs text-slate-600">Ketik frasa <b>HAPUS SEMUA</b> untuk mengonfirmasi penghapusan seluruh data:</p>
+      <input id="clearAllConfirmInput" type="text" placeholder="Ketik HAPUS SEMUA" class="w-full px-3 py-2 text-xs rounded-xl border border-rose-300 focus:ring-2 focus:ring-rose-200 outline-none" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('clearAllModal2')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Batal</button>
+        <button onclick="executeClearAllData()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold">Hapus Permanen</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Impor Override -->
+  <div id="importOverrideModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+      <h3 class="text-sm font-extrabold text-slate-900">Input / Impor Rerata & Peringkat Manual</h3>
+      <p class="text-xs text-slate-600">Unggah file Excel dengan kolom: <code>NIS</code>, <code>Mode</code> (<code>cum</code> atau <code>1-5</code>), <code>Rerata</code>, <code>RankKelas</code>, <code>RankParalel</code>.</p>
+      <input type="file" accept=".xlsx,.xls" onchange="handleImportOverrideExcel(event)" class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:text-indigo-700 file:font-semibold" />
+      <div class="flex justify-end gap-2">
+        <button onclick="closeModal('importOverrideModal')" class="px-4 py-2 rounded-xl bg-slate-100 text-xs font-semibold">Tutup</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Rincian Siswa (Admin) -->
+  <div id="detailStudentModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <h3 id="detModalTitle" class="text-sm font-extrabold text-slate-900">Rincian Nilai Siswa</h3>
+        <div class="flex items-center gap-2">
+          <button id="detModalPdfBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5">
+            <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Unduh PDF (A4)
+          </button>
+          <button onclick="closeModal('detailStudentModal')" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+      </div>
+      <div id="detModalBody" class="p-5 overflow-y-auto custom-scroll"></div>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================================
+     * STATE & KONFIGURASI DEFAULT
+     * ============================================================================ */
+    const STORAGE_KEYS = {
+      NILAI: 'siakad028_nilai',
+      TKA: 'siakad028_tka',
+      CONFIG: 'siakad028_config',
+      LOCKED: 'siakad028_locked_ranks',
+    };
+
+    const DEFAULT_SUBJECTS = [
+      { code: 'PAI', name: 'Pendidikan Agama & Budi Pekerti' },
+      { code: 'PPKN', name: 'Pendidikan Pancasila / PPKn' },
+      { code: 'BIN', name: 'Bahasa Indonesia' },
+      { code: 'MTK', name: 'Matematika' },
+      { code: 'BIG', name: 'Bahasa Inggris' },
+      { code: 'SEJ', name: 'Sejarah' },
+      { code: 'PJOK', name: 'PJOK' },
+      { code: 'SBD', name: 'Seni Budaya' },
+      { code: 'FIS', name: 'Fisika' },
+      { code: 'KIM', name: 'Kimia' },
+      { code: 'BIO', name: 'Biologi' },
+      { code: 'EKO', name: 'Ekonomi' },
+    ];
+
+    const DEFAULT_CONFIG = {
+      quotaPct: 40,
+      minAvg: 75,
+      minSem: 5,
+      gasUrl: 'https://script.google.com/macros/s/AKfycbx_qUC8VyDJpAi6jbQRpkUCee-PFEGASezKeqgh1_lk68dRXJi_Sm0Q-GzEZ1qQO6iS/exec',
+      hideRankStudent: false,
+      rankSource: 'AUTO',
+      adminUser: 'admin',
+      adminPass: 'smale028',
+      infoImage: '',
+      subjects: [...DEFAULT_SUBJECTS],
+      tkaSuggestions: ['Fisika', 'Kimia', 'Biologi', 'Ekonomi', 'Geografi', 'Sosiologi', 'Sejarah', 'Matematika Tingkat Lanjut', 'Bahasa Indonesia Tingkat Lanjut', 'Bahasa Inggris Tingkat Lanjut'],
+      manualOverrides: {}, // { nis: { mode: { avg, rankKelas, rankParalel } } }
+    };
+
+    let state = {
+      dataNilai: [],
+      dataTka: [],
+      config: JSON.parse(JSON.stringify(DEFAULT_CONFIG)),
+      lockedRanks: {}, // { nis: { sem: { kelas: "1 / 36", paralel: "5 / 200" } } }
+      legerPreview: [],
+    };
+
+    let currentRole = null;
+    let currentStudentNis = null;
+    let charts = {};
+
+    /* ============================================================================
+     * HELPERS UMUM
+     * ============================================================================ */
+    function padNisn(val) {
+      let s = String(val === null || val === undefined ? '' : val).trim().replace(/\D/g, '');
+      if (!s) return '';
+      return s.length < 10 ? s.padStart(10, '0') : s;
+    }
+
+    function normKelas(k) {
+      return String(k || '').trim().replace(/\s+/g, ' ').toUpperCase();
+    }
+
+    function isValidScore(v) {
+      if (v === null || v === undefined || v === '' || v === '-') return false;
+      const n = Number(String(v).replace(',', '.'));
+      return !isNaN(n) && n > 0;
+    }
+
+    function numScore(v) {
+      return Number(String(v).replace(',', '.'));
+    }
+
+    function fmtAvg(n) {
+      if (n === null || n === undefined || isNaN(n) || n <= 0) return '-';
+      return Number(n).toFixed(2);
+    }
+
+    function showLoading(text = 'Memproses data...') {
+      document.getElementById('loadingText').textContent = text;
+      const el = document.getElementById('loadingOverlay');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+    function hideLoading() {
+      const el = document.getElementById('loadingOverlay');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function toast(msg, type = 'info') {
+      const colors = {
+        success: 'bg-emerald-600 text-white border-emerald-700',
+        error: 'bg-rose-600 text-white border-rose-700',
+        warning: 'bg-amber-500 text-white border-amber-600',
+        info: 'bg-slate-900 text-white border-slate-800',
+      };
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs font-semibold flex items-center gap-2 animate-fade ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      document.getElementById('toastContainer').appendChild(el);
+      setTimeout(() => { el.remove(); }, 3500);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      lucide.createIcons();
+    }
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function togglePassword(inputId, iconId) {
+      const inp = document.getElementById(inputId);
+      const isPass = inp.type === 'password';
+      inp.type = isPass ? 'text' : 'password';
+      const icon = document.getElementById(iconId);
+      if (icon) {
+        icon.setAttribute('data-lucide', isPass ? 'eye-off' : 'eye');
+        lucide.createIcons();
+      }
+    }
+
+    /* ============================================================================
+     * PENYIMPANAN LOKAL & SINKRONISASI GAS
+     * ============================================================================ */
+    function loadLocalState() {
+      try {
+        const n = localStorage.getItem(STORAGE_KEYS.NILAI);
+        const t = localStorage.getItem(STORAGE_KEYS.TKA);
+        const c = localStorage.getItem(STORAGE_KEYS.CONFIG);
+        const l = localStorage.getItem(STORAGE_KEYS.LOCKED);
+        if (n) state.dataNilai = JSON.parse(n);
+        if (t) state.dataTka = JSON.parse(t);
+        if (c) state.config = { ...DEFAULT_CONFIG, ...JSON.parse(c) };
+        if (l) state.lockedRanks = JSON.parse(l);
+      } catch (e) {
+        console.error(e);
+      }
+      updateConnectionBadge();
+    }
+
+    function saveLocalState() {
+      localStorage.setItem(STORAGE_KEYS.NILAI, JSON.stringify(state.dataNilai));
+      localStorage.setItem(STORAGE_KEYS.TKA, JSON.stringify(state.dataTka));
+      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(state.config));
+      localStorage.setItem(STORAGE_KEYS.LOCKED, JSON.stringify(state.lockedRanks));
+      updateConnectionBadge();
+    }
+
+    function updateConnectionBadge() {
+      const badge = document.getElementById('connBadge');
+      if (state.config.gasUrl && state.config.gasUrl.startsWith('http')) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span class="hidden sm:inline">Terhubung Google Sheets</span><span class="sm:hidden">Sheets</span>`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span class="hidden sm:inline">Penyimpanan Lokal</span><span class="sm:hidden">Lokal</span>`;
+      }
+    }
+
+    async function callGas(payload) {
+      if (!state.config.gasUrl) return null;
+      const res = await fetch(state.config.gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      return await res.json();
+    }
+
+    async function syncFromGas(showToast = false) {
+      if (!state.config.gasUrl) {
+        if (showToast) toast('URL Google Apps Script belum diatur.', 'warning');
+        return;
+      }
+      showLoading('Menyinkronkan data dari Google Sheets...');
+      try {
+        const res = await callGas({ action: 'getAllData' });
+        if (res && res.ok) {
+          state.dataNilai = Array.isArray(res.dataNilai) ? res.dataNilai : [];
+          state.dataTka = Array.isArray(res.dataTka) ? res.dataTka : [];
+          if (res.config) state.config = { ...state.config, ...res.config, gasUrl: state.config.gasUrl };
+          if (res.lockedRanks) state.lockedRanks = res.lockedRanks;
+          saveLocalState();
+          renderInfoBoard();
+          if (currentRole === 'admin') renderAllAdmin();
+          if (currentRole === 'student') renderStudentPortal();
+          if (showToast) toast('Sinkronisasi berhasil!', 'success');
+        } else {
+          if (showToast) toast(res?.error || 'Gagal sinkronisasi GAS.', 'error');
+        }
+      } catch (e) {
+        if (showToast) toast('Koneksi GAS gagal: ' + e.message, 'error');
+      } finally {
+        hideLoading();
+      }
+    }
+
+    /* ============================================================================
+     * LOGIKA PERHITUNGAN & PEMERINGKATAN (STANDARD COMPETITION RANKING 1, 2, 2, 4)
+     * ============================================================================ */
+    function getRecordAverage(rec) {
+      if (!rec || !rec.nilai) return null;
+      const vals = [];
+      Object.entries(rec.nilai).forEach(([k, v]) => {
+        if (k.startsWith('_')) return; // skip _isMutasi, _extraSubjects
+        if (isValidScore(v)) vals.push(numScore(v));
+      });
+      if (Array.isArray(rec.nilai._extraSubjects)) {
+        rec.nilai._extraSubjects.forEach(ex => {
+          if (isValidScore(ex.score)) vals.push(numScore(ex.score));
+        });
+      }
+      if (vals.length === 0) return null;
+      return vals.reduce((a, b) => a + b, 0) / vals.length;
+    }
+
+    function computeCompetitionRanks(items) {
+      // items: [{ id, avg }] -> returns Map<id, rank>
+      const valid = items.filter(x => x.avg !== null && !isNaN(x.avg) && x.avg > 0);
+      valid.sort((a, b) => b.avg - a.avg);
+      const map = new Map();
+      for (let i = 0; i < valid.length; i++) {
+        if (i > 0 && Math.abs(valid[i].avg - valid[i - 1].avg) < 1e-9) {
+          map.set(valid[i].id, map.get(valid[i - 1].id));
+        } else {
+          map.set(valid[i].id, i + 1);
+        }
+      }
+      return map;
+    }
+
+    function computeAllAnalytics() {
+      // Group records by NIS
+      const byNis = new Map();
+      state.dataNilai.forEach(r => {
+        if (!byNis.has(r.nis)) {
+          byNis.set(r.nis, { nis: r.nis, nisn: padNisn(r.nisn), nama: r.nama, records: {} });
+        }
+        const stu = byNis.get(r.nis);
+        if (r.nama) stu.nama = r.nama;
+        if (r.nisn) stu.nisn = padNisn(r.nisn);
+        stu.records[Number(r.semester)] = r;
+      });
+
+      const students = Array.from(byNis.values()).map(stu => {
+        const sems = [1, 2, 3, 4, 5].filter(s => stu.records[s]);
+        const latestSem = sems.length ? Math.max(...sems) : 0;
+        const latestRec = stu.records[latestSem] || {};
+        const semAvgs = {};
+        const validSemNums = [];
+        let hasMutasi = false;
+        const mutasiSems = [];
+        let allScoreSum = 0;
+        let allScoreCount = 0;
+
+        for (let s = 1; s <= 5; s++) {
+          const rec = stu.records[s];
+          if (!rec) { semAvgs[s] = null; continue; }
+          if (rec.nilai && rec.nilai._isMutasi) {
+            hasMutasi = true;
+            mutasiSems.push(s);
+          }
+          const avg = getRecordAverage(rec);
+          semAvgs[s] = avg;
+          if (avg !== null) validSemNums.push(s);
+          // Kumpulkan seluruh nilai untuk rata-rata kumulatif (termasuk mapel khusus mutasi)
+          if (rec.nilai) {
+            Object.entries(rec.nilai).forEach(([k, v]) => {
+              if (!k.startsWith('_') && isValidScore(v)) {
+                allScoreSum += numScore(v);
+                allScoreCount++;
+              }
+            });
+            if (Array.isArray(rec.nilai._extraSubjects)) {
+              rec.nilai._extraSubjects.forEach(ex => {
+                if (isValidScore(ex.score)) {
+                  allScoreSum += numScore(ex.score);
+                  allScoreCount++;
+                }
+              });
+            }
+          }
+        }
+
+        const cumAvg = allScoreCount > 0 ? allScoreSum / allScoreCount : null;
+        return {
+          ...stu,
+          kelas: latestRec.kelas || '',
+          kelasNorm: normKelas(latestRec.kelas || ''),
+          semCount: validSemNums.length,
+          semAvgs,
+          cumAvg,
+          hasMutasi,
+          mutasiSems,
+          ranks: { kelas: {}, paralel: {}, eligible: null, eligibleDenom: 0 },
+        };
+      });
+
+      // Populasi Semester 5 (untuk penyebut Eligible)
+      const popSem5 = students.filter(s => s.records[5] && s.semAvgs[5] !== null);
+      const eligibleDenom = popSem5.length;
+
+      // Hitung Peringkat Kelas & Paralel per Semester (mengecualikan semester Mutasi)
+      for (let s = 1; s <= 5; s++) {
+        const activeNonMutasi = students.filter(st => {
+          const rec = st.records[s];
+          return rec && st.semAvgs[s] !== null && !(rec.nilai && rec.nilai._isMutasi);
+        });
+        const paralelMap = computeCompetitionRanks(activeNonMutasi.map(st => ({ id: st.nis, avg: st.semAvgs[s] })));
+        const paralelDenom = activeNonMutasi.length;
+
+        // Per kelas
+        const byKelas = new Map();
+        activeNonMutasi.forEach(st => {
+          const kn = normKelas(st.records[s].kelas);
+          if (!byKelas.has(kn)) byKelas.set(kn, []);
+          byKelas.get(kn).push(st);
+        });
+        const kelasMaps = new Map();
+        byKelas.forEach((arr, kn) => {
+          kelasMaps.set(kn, {
+            map: computeCompetitionRanks(arr.map(x => ({ id: x.nis, avg: x.semAvgs[s] }))),
+            denom: arr.length
+          });
+        });
+
+        students.forEach(st => {
+          const locked = state.lockedRanks?.[st.nis]?.[s];
+          if (locked && locked.kelas) {
+            st.ranks.kelas[s] = locked.kelas;
+          } else if (st.records[s] && !(st.records[s].nilai && st.records[s].nilai._isMutasi) && st.semAvgs[s] !== null) {
+            const kn = normKelas(st.records[s].kelas);
+            const km = kelasMaps.get(kn);
+            if (km && km.map.has(st.nis)) {
+              st.ranks.kelas[s] = `${km.map.get(st.nis)} / ${km.denom}`;
+            } else {
+              st.ranks.kelas[s] = '-';
+            }
+          } else {
+            st.ranks.kelas[s] = '-';
+          }
+
+          if (locked && locked.paralel) {
+            st.ranks.paralel[s] = locked.paralel;
+          } else if (paralelMap.has(st.nis)) {
+            st.ranks.paralel[s] = `${paralelMap.get(st.nis)} / ${paralelDenom}`;
+          } else {
+            st.ranks.paralel[s] = '-';
+          }
+        });
+      }
+
+      // Hitung Peringkat Eligible (Semester 1-5)
+      const eligibleCandidates = students.filter(st => st.semCount >= (Number(state.config.minSem) || 5) && st.cumAvg !== null);
+      const eligibleRankMap = computeCompetitionRanks(eligibleCandidates.map(st => ({ id: st.nis, avg: st.cumAvg })));
+      const maxEligibleQuota = Math.max(1, Math.floor((eligibleDenom * (Number(state.config.quotaPct) || 40)) / 100));
+
+      students.forEach(st => {
+        if (st.semCount < (Number(state.config.minSem) || 5) || st.cumAvg === null) {
+          st.eligibleRankText = 'Data Belum Lengkap';
+          st.status = 'Menunggu Verifikasi';
+        } else {
+          const r = eligibleRankMap.get(st.nis);
+          st.ranks.eligible = r;
+          st.ranks.eligibleDenom = eligibleDenom;
+          st.eligibleRankText = `${r} / ${eligibleDenom}`;
+          if (r <= maxEligibleQuota && st.cumAvg >= (Number(state.config.minAvg) || 0)) {
+            st.status = 'Eligible';
+          } else {
+            st.status = 'Tidak Eligible';
+          }
+        }
+      });
+
+      return { students, eligibleDenom, maxEligibleQuota };
+    }
+
+    function getDisplayAvgAndRanks(st, mode) {
+      const ov = state.config.rankSource === 'MANUAL' ? state.config.manualOverrides?.[st.nis]?.[mode] : null;
+      if (mode === 'cum') {
+        return {
+          avg: ov?.avg ? Number(ov.avg) : st.cumAvg,
+          rankKelas: ov?.rankKelas || '-',
+          rankParalel: ov?.rankParalel || '-',
+          rankEligible: ov?.rankParalel || st.eligibleRankText,
+        };
+      }
+      const s = Number(mode);
+      return {
+        avg: ov?.avg ? Number(ov.avg) : st.semAvgs[s],
+        rankKelas: ov?.rankKelas || st.ranks.kelas[s] || '-',
+        rankParalel: ov?.rankParalel || st.ranks.paralel[s] || '-',
+        rankEligible: st.eligibleRankText,
+      };
+    }
+
+    function statusIconHtml(status) {
+      if (status === 'Eligible') {
+        return `<span title="Eligible" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-100 text-emerald-700"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>`;
+      }
+      if (status === 'Tidak Eligible') {
+        return `<span title="Tidak Eligible" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-rose-100 text-rose-600"><i data-lucide="x-circle" class="w-4 h-4"></i></span>`;
+      }
+      return `<span title="Menunggu Verifikasi" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-amber-100 text-amber-600"><i data-lucide="clock" class="w-4 h-4"></i></span>`;
+    }
+
+    /* ============================================================================
+     * LOGIN & NAVIGASI
+     * ============================================================================ */
+    function renderInfoBoard() {
+      const box = document.getElementById('infoBoardContainer');
+      if (state.config.infoImage) {
+        box.innerHTML = `<img src="${state.config.infoImage}" alt="Papan Informasi BK" class="w-full h-full max-h-[360px] object-contain rounded-2xl shadow-sm" />`;
+      } else {
+        box.innerHTML = `
+          <div class="text-center max-w-md space-y-3">
+            <div class="w-16 h-16 mx-auto rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center">
+              <i data-lucide="book-open-check" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Selamat Datang di SIAKAD SMALE 028</h3>
+            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Pantau perkembangan nilai rapor Semester 1–5, peringkat kelas, peringkat paralel angkatan, serta status pemeringkatan Eligible SNBP & skor TKA secara transparan.
+            </p>
+            <div class="grid grid-cols-3 gap-2 pt-2 text-[11px]">
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200 font-semibold text-slate-700">Akurat & Aman</div>
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200 font-semibold text-slate-700">Cetak PDF A4</div>
+              <div class="bg-white p-2.5 rounded-xl border border-slate-200 font-semibold text-slate-700">Mobile Friendly</div>
+            </div>
+          </div>
+        `;
+      }
+      lucide.createIcons();
+    }
+
+    function switchLoginTab(tab) {
+      const bS = document.getElementById('tabLoginSiswa');
+      const bA = document.getElementById('tabLoginAdmin');
+      const fS = document.getElementById('formLoginSiswa');
+      const fA = document.getElementById('formLoginAdmin');
+      if (tab === 'siswa') {
+        bS.className = 'py-2 text-xs font-bold rounded-lg bg-white text-indigo-700 shadow-sm transition';
+        bA.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        fS.classList.remove('hidden'); fA.classList.add('hidden');
+      } else {
+        bA.className = 'py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        bS.className = 'py-2 text-xs font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        fA.classList.remove('hidden'); fS.classList.add('hidden');
+      }
+    }
+
+    async function handleLoginSiswa(e) {
+      e.preventDefault();
+      const nis = document.getElementById('loginNis').value.trim();
+      const nisn = padNisn(document.getElementById('loginNisn').value);
+      const localMatch = state.dataNilai.filter(r => r.nis === nis && padNisn(r.nisn) === nisn);
+      if (localMatch.length === 0 && state.config.gasUrl) {
+        await syncFromGas(false);
+      }
+      const match = state.dataNilai.filter(r => r.nis === nis && padNisn(r.nisn) === nisn);
+      if (match.length === 0) {
+        toast('NIS atau NISN tidak ditemukan. Periksa kembali data Anda.', 'error');
+        return;
+      }
+      currentRole = 'student';
+      currentStudentNis = nis;
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('adminView').classList.add('hidden');
+      document.getElementById('studentView').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.add('inline-flex');
+      renderStudentPortal();
+      toast('Login siswa berhasil!', 'success');
+    }
+
+    function handleLoginAdmin(e) {
+      e.preventDefault();
+      const u = document.getElementById('loginAdminUser').value.trim();
+      const p = document.getElementById('loginAdminPass').value;
+      if (u === state.config.adminUser && p === state.config.adminPass) {
+        currentRole = 'admin';
+        document.getElementById('loginView').classList.add('hidden');
+        document.getElementById('studentView').classList.add('hidden');
+        document.getElementById('adminView').classList.remove('hidden');
+        document.getElementById('btnLogout').classList.remove('hidden');
+        document.getElementById('btnLogout').classList.add('inline-flex');
+        renderAllAdmin();
+        toast('Selamat datang di Dashboard Admin!', 'success');
+      } else {
+        toast('Username atau password admin salah.', 'error');
+      }
+    }
+
+    function logout() {
+      currentRole = null;
+      currentStudentNis = null;
+      document.getElementById('loginView').classList.remove('hidden');
+      document.getElementById('studentView').classList.add('hidden');
+      document.getElementById('adminView').classList.add('hidden');
+      document.getElementById('btnLogout').classList.add('hidden');
+      document.getElementById('btnLogout').classList.remove('inline-flex');
+      toast('Anda telah keluar.', 'info');
+    }
+
+    /* ============================================================================
+     * PORTAL SISWA
+     * ============================================================================ */
+    function switchStudentTab(tab) {
+      const pNilai = document.getElementById('stuPanelNilai');
+      const pTka = document.getElementById('stuPanelTka');
+      const bNilai = document.getElementById('stuTabNilai');
+      const bTka = document.getElementById('stuTabTka');
+      if (tab === 'nilai') {
+        pNilai.classList.remove('hidden');
+        pTka.classList.add('hidden');
+        bNilai.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center gap-2';
+        bTka.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2';
+      } else {
+        pNilai.classList.add('hidden');
+        pTka.classList.remove('hidden');
+        bTka.className = 'px-4 py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white transition flex items-center gap-2';
+        bNilai.className = 'px-4 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-50 transition flex items-center gap-2';
+        renderStudentTka();
+      }
+      lucide.createIcons();
+    }
+
+    function buildStudentMergedRows(st) {
+      const rows = [];
+      const knownCodes = new Set();
+      state.config.subjects.forEach(sub => {
+        knownCodes.add(sub.code);
+        const sVals = {};
+        let sum = 0, cnt = 0;
+        for (let s = 1; s <= 5; s++) {
+          const v = st.records[s]?.nilai?.[sub.code];
+          if (isValidScore(v)) {
+            const num = numScore(v);
+            sVals[s] = num;
+            sum += num; cnt++;
+          } else {
+            sVals[s] = null;
+          }
+        }
+        rows.push({ code: sub.code, name: sub.name, vals: sVals, avg: cnt ? sum / cnt : null, isExtra: false });
+      });
+
+      // Gabungkan mapel khusus siswa mutasi ke dalam tabel utama
+      const extraMap = new Map();
+      for (let s = 1; s <= 5; s++) {
+        const extras = st.records[s]?.nilai?._extraSubjects;
+        if (Array.isArray(extras)) {
+          extras.forEach(ex => {
+            if (!ex.name) return;
+            const key = ex.name.trim().toUpperCase();
+            if (!extraMap.has(key)) extraMap.set(key, { name: ex.name.trim(), vals: {} });
+            if (isValidScore(ex.score)) extraMap.get(key).vals[s] = numScore(ex.score);
+          });
+        }
+      }
+      extraMap.forEach(ex => {
+        let sum = 0, cnt = 0;
+        for (let s = 1; s <= 5; s++) {
+          if (ex.vals[s] !== undefined) { sum += ex.vals[s]; cnt++; }
+          else ex.vals[s] = null;
+        }
+        rows.push({ code: 'MUT', name: `${ex.name} (Mutasi)`, vals: ex.vals, avg: cnt ? sum / cnt : null, isExtra: true });
+      });
+
+      return rows;
+    }
+
+    function renderStudentTableHtml(st, hideRanks) {
+      const rows = buildStudentMergedRows(st);
+      const bodyHtml = rows.map((r, i) => `
+        <tr class="hover:bg-slate-50 ${r.isExtra ? 'bg-purple-50/40' : ''}">
+          <td class="px-3 py-2 text-center text-slate-400">${i + 1}</td>
+          <td class="px-3 py-2 font-medium text-slate-800">${r.name}</td>
+          ${[1,2,3,4,5].map(s => `<td class="px-3 py-2 text-center tabular-nums">${r.vals[s] !== null ? r.vals[s] : '-'}</td>`).join('')}
+          <td class="px-3 py-2 text-right font-bold text-slate-900 tabular-nums">${r.avg !== null ? r.avg.toFixed(2) : '-'}</td>
+        </tr>
+      `).join('');
+
+      const rankRows = hideRanks ? '' : `
+        <tr class="bg-slate-50 font-semibold text-slate-700">
+          <td colspan="2" class="px-3 py-2">Peringkat Kelas</td>
+          ${[1,2,3,4,5].map(s => `<td class="px-3 py-2 text-center tabular-nums">${st.ranks.kelas[s] || '-'}</td>`).join('')}
+          <td class="px-3 py-2 text-right">-</td>
+        </tr>
+        <tr class="bg-slate-50 font-semibold text-slate-700">
+          <td colspan="2" class="px-3 py-2">Peringkat Paralel Angkatan</td>
+          ${[1,2,3,4,5].map(s => `<td class="px-3 py-2 text-center tabular-nums">${st.ranks.paralel[s] || '-'}</td>`).join('')}
+          <td class="px-3 py-2 text-right">-</td>
+        </tr>
+      `;
+
+      return `
+        <table class="w-full text-left border-collapse text-xs">
+          <thead class="bg-slate-100 text-[11px] font-bold text-slate-600 uppercase">
+            <tr>
+              <th class="px-3 py-2.5 text-center w-10">No</th>
+              <th class="px-3 py-2.5 min-w-[200px]">Mata Pelajaran</th>
+              <th class="px-3 py-2.5 text-center">Sem 1</th>
+              <th class="px-3 py-2.5 text-center">Sem 2</th>
+              <th class="px-3 py-2.5 text-center">Sem 3</th>
+              <th class="px-3 py-2.5 text-center">Sem 4</th>
+              <th class="px-3 py-2.5 text-center">Sem 5</th>
+              <th class="px-3 py-2.5 text-right">Rerata</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">${bodyHtml}</tbody>
+          <tfoot class="border-t-2 border-slate-200">
+            <tr class="bg-indigo-50/70 font-extrabold text-indigo-900">
+              <td colspan="2" class="px-3 py-2.5">Rata-Rata Nilai Semester</td>
+              ${[1,2,3,4,5].map(s => `<td class="px-3 py-2.5 text-center tabular-nums">${st.semAvgs[s] !== null ? st.semAvgs[s].toFixed(2) : '-'}</td>`).join('')}
+              <td class="px-3 py-2.5 text-right tabular-nums">${fmtAvg(st.cumAvg)}</td>
+            </tr>
+            ${rankRows}
+          </tfoot>
+        </table>
+      `;
+    }
+
+    function renderStudentPortal() {
+      const { students } = computeAllAnalytics();
+      const st = students.find(x => x.nis === currentStudentNis);
+      if (!st) return;
+
+      document.getElementById('stuName').textContent = st.nama;
+      document.getElementById('stuIds').textContent = `${st.nis} / ${st.nisn}`;
+      document.getElementById('stuKelas').textContent = st.kelas || '-';
+      const mutBadge = document.getElementById('stuMutasiBadge');
+      if (st.hasMutasi) {
+        mutBadge.textContent = `Mutasi (Sem ${st.mutasiSems.join(', ')})`;
+        mutBadge.classList.remove('hidden');
+      } else {
+        mutBadge.classList.add('hidden');
+      }
+
+      const hideRank = !!state.config.hideRankStudent;
+      document.getElementById('stuEligibleCard').classList.toggle('hidden', hideRank);
+      document.getElementById('stuEligibleRank').textContent = st.eligibleRankText;
+      document.getElementById('stuStatusIcon').innerHTML = statusIconHtml(st.status);
+
+      document.getElementById('stuTableWrapper').innerHTML = renderStudentTableHtml(st, hideRank);
+
+      // Line chart
+      if (charts.stuLine) charts.stuLine.destroy();
+      charts.stuLine = new Chart(document.getElementById('stuLineChart'), {
+        type: 'line',
+        data: {
+          labels: ['Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5'],
+          datasets: [{
+            label: 'Rata-Rata Nilai',
+            data: [1,2,3,4,5].map(s => st.semAvgs[s] !== null ? Number(st.semAvgs[s].toFixed(2)) : null),
+            borderColor: '#4f46e5',
+            backgroundColor: 'rgba(79,70,229,0.1)',
+            fill: true, tension: 0.3, spanGaps: true, pointRadius: 5,
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      });
+
+      // Bar chart per mapel
+      const mergedRows = buildStudentMergedRows(st).filter(r => r.avg !== null);
+      if (charts.stuBar) charts.stuBar.destroy();
+      charts.stuBar = new Chart(document.getElementById('stuBarChart'), {
+        type: 'bar',
+        data: {
+          labels: mergedRows.map(r => r.code === 'MUT' ? r.name.slice(0, 8) : r.code),
+          datasets: [{
+            label: 'Rerata Mapel',
+            data: mergedRows.map(r => Number(r.avg.toFixed(2))),
+            backgroundColor: '#10b981', borderRadius: 6,
+          }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { suggestedMin: 60, suggestedMax: 100 } } }
+      });
+
+      lucide.createIcons();
+    }
+
+    function renderStudentTka() {
+      const box = document.getElementById('stuTkaContent');
+      const tka = state.dataTka.find(t => t.nis === currentStudentNis);
+      if (!tka) {
+        box.innerHTML = `<div class="text-center py-10 text-slate-500 text-sm">Data Skor TKA untuk NIS <b>${currentStudentNis}</b> belum tersedia.</div>`;
+        return;
+      }
+      const s = tka.skor || {};
+      const scores = [s.bind, s.mtk, s.bing, s.pil1Score, s.pil2Score].filter(isValidScore).map(numScore);
+      const avg = scores.length ? (scores.reduce((a,b)=>a+b,0)/scores.length).toFixed(2) : '-';
+      const ranked = computeTkaRanks();
+      const myRank = ranked.get(tka.nis) || '-';
+
+      box.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-100">
+            <p class="text-[11px] font-bold text-indigo-600 uppercase">Rerata Skor TKA</p>
+            <p class="text-2xl font-extrabold text-indigo-900 mt-1 tabular-nums">${avg}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-100">
+            <p class="text-[11px] font-bold text-emerald-600 uppercase">Peringkat TKA</p>
+            <p class="text-2xl font-extrabold text-emerald-900 mt-1 tabular-nums">${myRank}</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+            <p class="text-[11px] font-bold text-slate-500 uppercase">Mapel Pilihan</p>
+            <p class="text-sm font-bold text-slate-800 mt-1">${s.pil1Name || '-'} & ${s.pil2Name || '-'}</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          ${[
+            ['Bahasa Indonesia (Wajib)', s.bind],
+            ['Matematika (Wajib)', s.mtk],
+            ['Bahasa Inggris (Wajib)', s.bing],
+            [(s.pil1Name || 'Pilihan 1') + ' (Pilihan)', s.pil1Score],
+            [(s.pil2Name || 'Pilihan 2') + ' (Pilihan)', s.pil2Score],
+          ].map(([label, val]) => `
+            <div class="p-4 rounded-xl border border-slate-200 bg-white text-center">
+              <p class="text-[11px] font-semibold text-slate-500">${label}</p>
+              <p class="text-xl font-extrabold text-slate-900 mt-1 tabular-nums">${isValidScore(val) ? numScore(val) : '-'}</p>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    /* ============================================================================
+     * PDF GENERATOR (A4 1 HALAMAN)
+     * ============================================================================ */
+    function downloadStudentPdf(nis, includeStatement, isAdminView) {
+      const { students } = computeAllAnalytics();
+      const st = students.find(x => x.nis === nis);
+      if (!st) return;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      const hideRanks = !isAdminView && !!state.config.hideRankStudent;
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(13);
+      doc.text('REKAPITULASI PERKEMBANGAN NILAI RAPOR', 105, 14, { align: 'center' });
+      doc.setFontSize(10);
+      doc.text('SIAKAD SMALE 028 - Sistem Informasi Akademik SMALE 028', 105, 19.5, { align: 'center' });
+
+      doc.setFontSize(8.5);
+      doc.setFont('helvetica', 'normal');
+      doc.text(`Nama Lengkap : ${st.nama}`, 14, 28);
+      doc.text(`NIS / NISN   : ${st.nis} / ${st.nisn}`, 14, 32.5);
+      doc.text(`Kelas        : ${st.kelas || '-'}`, 14, 37);
+      if (!hideRanks) {
+        doc.text(`Peringkat Eligible : ${st.eligibleRankText} (${st.status})`, 196, 28, { align: 'right' });
+      }
+
+      const merged = buildStudentMergedRows(st);
+      const body = merged.map((r, idx) => [
+        idx + 1,
+        r.name,
+        ...[1,2,3,4,5].map(s => r.vals[s] !== null ? String(r.vals[s]) : '-'),
+        r.avg !== null ? r.avg.toFixed(2) : '-'
+      ]);
+
+      body.push([
+        '', 'Rata-Rata Nilai Semester',
+        ...[1,2,3,4,5].map(s => st.semAvgs[s] !== null ? st.semAvgs[s].toFixed(2) : '-'),
+        fmtAvg(st.cumAvg)
+      ]);
+      if (!hideRanks) {
+        body.push(['', 'Peringkat Kelas', ...[1,2,3,4,5].map(s => st.ranks.kelas[s] || '-'), '-']);
+        body.push(['', 'Peringkat Paralel Angkatan', ...[1,2,3,4,5].map(s => st.ranks.paralel[s] || '-'), '-']);
+      }
+
+      doc.autoTable({
+        startY: 42,
+        head: [['No', 'Mata Pelajaran', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Rerata']],
+        body,
+        theme: 'grid',
+        styles: { fontSize: includeStatement ? 7.2 : 8, cellPadding: includeStatement ? 1.5 : 2, halign: 'center' },
+        columnStyles: { 0: { cellWidth: 9 }, 1: { halign: 'left', cellWidth: 68 } },
+        headStyles: { fillColor: [79, 70, 229], textColor: 255, fontStyle: 'bold' },
+        margin: { left: 14, right: 14 }
+      });
+
+      if (includeStatement) {
+        const y = Math.min(doc.lastAutoTable.finalY + 7, 250);
+        doc.setFontSize(8);
+        doc.setFont('helvetica', 'italic');
+        doc.text('"Saya menyatakan bahwa nilai yang terdapat pada tabel diatas telah saya koreksi & sesuai dengan rapor asli yang saya miliki."', 14, y, { maxWidth: 182 });
+
+        const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        doc.setFont('helvetica', 'normal');
+        doc.text(`Jakarta, ${today}`, 196, y + 10, { align: 'right' });
+        doc.text('Siswa,', 196, y + 14.5, { align: 'right' });
+        doc.setFont('helvetica', 'bold');
+        doc.text(st.nama, 196, y + 32, { align: 'right' });
+      }
+
+      doc.save(`Rekap_Nilai_${st.nis}_${st.nama.replace(/\s+/g, '_')}.pdf`);
+      toast('PDF berhasil diunduh!', 'success');
+    }
+
+    /* ============================================================================
+     * ADMIN DASHBOARD
+     * ============================================================================ */
+    function switchAdminTab(tab) {
+      document.querySelectorAll('.adm-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`admTab-${tab}`).classList.remove('hidden');
+      document.querySelectorAll('.adm-tab-btn').forEach(b => {
+        b.className = 'adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 flex items-center gap-1.5';
+      });
+      document.getElementById(`admTabBtn-${tab}`).className = 'adm-tab-btn px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap bg-indigo-600 text-white shadow-sm flex items-center gap-1.5';
+      if (tab === 'rank') renderAdminRankTable();
+      if (tab === 'tka') renderAdminTkaTable();
+      if (tab === 'manual') renderManualSubjectsGrid();
+      if (tab === 'charts') renderAdminCharts();
+      if (tab === 'config') renderConfigTab();
+      lucide.createIcons();
+    }
+
+    function renderAllAdmin() {
+      document.getElementById('toggleHideRank').checked = !!state.config.hideRankStudent;
+      document.getElementById('rankSourceMode').value = state.config.rankSource || 'AUTO';
+      populateKelasFilter();
+      renderAdminRankTable();
+      renderAdminTkaTable();
+      renderManualSubjectsGrid();
+      renderConfigTab();
+      lucide.createIcons();
+    }
+
+    function populateKelasFilter() {
+      const { students } = computeAllAnalytics();
+      const set = new Set(students.map(s => s.kelas).filter(Boolean));
+      const sel = document.getElementById('fltKelas');
+      const cur = sel.value;
+      sel.innerHTML = `<option value="">Semua Kelas</option>` + Array.from(set).sort().map(k => `<option value="${k}">${k}</option>`).join('');
+      sel.value = cur;
+    }
+
+    function renderAdminRankTable() {
+      const { students, eligibleDenom } = computeAllAnalytics();
+      document.getElementById('statTotalSiswa').textContent = students.length;
+      document.getElementById('statPopSem5').textContent = eligibleDenom;
+      document.getElementById('statEligible').textContent = students.filter(s => s.status === 'Eligible').length;
+      document.getElementById('statMutasi').textContent = students.filter(s => s.hasMutasi || s.status === 'Menunggu Verifikasi').length;
+
+      const q = document.getElementById('fltSearch').value.trim().toLowerCase();
+      const mode = document.getElementById('fltMode').value;
+      const kelas = document.getElementById('fltKelas').value;
+      const status = document.getElementById('fltStatus').value;
+      const sort = document.getElementById('fltSort').value;
+
+      let list = students.filter(st => {
+        if (q && !(st.nama.toLowerCase().includes(q) || st.nis.includes(q) || st.nisn.includes(q))) return false;
+        if (kelas && st.kelas !== kelas) return false;
+        if (status && st.status !== status) return false;
+        return true;
+      }).map(st => ({ st, disp: getDisplayAvgAndRanks(st, mode) }));
+
+      list.sort((a, b) => {
+        if (sort === 'avg_desc') return (b.disp.avg || -1) - (a.disp.avg || -1);
+        if (sort === 'avg_asc') return (a.disp.avg || 999) - (b.disp.avg || 999);
+        if (sort === 'nama_asc') return a.st.nama.localeCompare(b.st.nama);
+        if (sort === 'nis_asc') return a.st.nis.localeCompare(b.st.nis);
+        return 0;
+      });
+
+      const tbody = document.getElementById('admRankTbody');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-10 text-center text-slate-400">Belum ada data siswa. Silakan unggah Leger Excel di Tab 3 atau input manual di Tab 4.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(({ st, disp }, idx) => `
+        <tr class="hover:bg-slate-50">
+          <td class="px-3 py-2.5 text-center text-slate-400">${idx + 1}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap tabular-nums">
+            <div class="font-bold text-slate-800">${st.nis}</div>
+            <div class="text-[11px] text-slate-400">${st.nisn}</div>
+          </td>
+          <td class="px-3 py-2.5 font-semibold text-slate-900">
+            ${st.nama}
+            ${st.hasMutasi ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">Mutasi</span>` : ''}
+          </td>
+          <td class="px-3 py-2.5 whitespace-nowrap">${st.kelas || '-'}</td>
+          <td class="px-3 py-2.5 text-center font-bold">${st.semCount}</td>
+          <td class="px-3 py-2.5 text-right font-extrabold text-slate-900 min-w-[115px] whitespace-nowrap tabular-nums">${fmtAvg(disp.avg)}</td>
+          <td class="px-3 py-2.5 text-center tabular-nums">${disp.rankKelas}</td>
+          <td class="px-3 py-2.5 text-center tabular-nums">${disp.rankParalel}</td>
+          <td class="px-3 py-2.5 text-center tabular-nums font-semibold ${st.eligibleRankText === 'Data Belum Lengkap' ? 'text-amber-600' : 'text-indigo-700'}">${disp.rankEligible}</td>
+          <td class="px-3 py-2.5 text-center">${statusIconHtml(st.status)}</td>
+          <td class="px-3 py-2.5 text-center whitespace-nowrap">
+            <div class="inline-flex items-center gap-1">
+              <button title="Rincian & PDF" onclick="openDetailStudent('${st.nis}')" class="p-1.5 rounded-lg hover:bg-indigo-50 text-indigo-600"><i data-lucide="eye" class="w-4 h-4"></i></button>
+              <button title="Edit Rerata & Peringkat" onclick="openOverrideModal('${st.nis}')" class="p-1.5 rounded-lg hover:bg-amber-50 text-amber-600"><i data-lucide="sliders" class="w-4 h-4"></i></button>
+              <button title="Edit Nilai Mapel" onclick="jumpToEditManual('${st.nis}')" class="p-1.5 rounded-lg hover:bg-blue-50 text-blue-600"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+              <button title="Hapus Siswa (Kunci Peringkat Historis)" onclick="deleteStudentWithLock('${st.nis}')" class="p-1.5 rounded-lg hover:bg-rose-50 text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function openDetailStudent(nis) {
+      const { students } = computeAllAnalytics();
+      const st = students.find(s => s.nis === nis);
+      if (!st) return;
+      document.getElementById('detModalTitle').textContent = `${st.nama} (${st.nis} / ${st.nisn})`;
+      document.getElementById('detModalBody').innerHTML = renderStudentTableHtml(st, false);
+      document.getElementById('detModalPdfBtn').onclick = () => downloadStudentPdf(nis, false, true);
+      openModal('detailStudentModal');
+    }
+
+    function openOverrideModal(nis) {
+      document.getElementById('ovNis').value = nis;
+      document.getElementById('ovMode').value = document.getElementById('fltMode').value || 'cum';
+      loadOverrideDefaults();
+      openModal('overrideModal');
+    }
+
+    function loadOverrideDefaults() {
+      const nis = document.getElementById('ovNis').value;
+      const mode = document.getElementById('ovMode').value;
+      const { students } = computeAllAnalytics();
+      const st = students.find(s => s.nis === nis);
+      if (!st) return;
+      const ov = state.config.manualOverrides?.[nis]?.[mode];
+      const defAvg = mode === 'cum' ? st.cumAvg : st.semAvgs[Number(mode)];
+      document.getElementById('ovAvg').value = ov?.avg ?? (defAvg ? defAvg.toFixed(2) : '');
+      document.getElementById('ovRankKelas').value = ov?.rankKelas ?? (mode === 'cum' ? '' : (st.ranks.kelas[Number(mode)] || ''));
+      document.getElementById('ovRankParalel').value = ov?.rankParalel ?? (mode === 'cum' ? st.eligibleRankText : (st.ranks.paralel[Number(mode)] || ''));
+    }
+
+    function saveOverrideModal() {
+      const nis = document.getElementById('ovNis').value;
+      const mode = document.getElementById('ovMode').value;
+      if (!state.config.manualOverrides) state.config.manualOverrides = {};
+      if (!state.config.manualOverrides[nis]) state.config.manualOverrides[nis] = {};
+      state.config.manualOverrides[nis][mode] = {
+        avg: document.getElementById('ovAvg').value,
+        rankKelas: document.getElementById('ovRankKelas').value,
+        rankParalel: document.getElementById('ovRankParalel').value,
+      };
+      state.config.rankSource = 'MANUAL';
+      document.getElementById('rankSourceMode').value = 'MANUAL';
+      saveLocalState();
+      closeModal('overrideModal');
+      renderAdminRankTable();
+      toast('Override rerata & peringkat disimpan!', 'success');
+    }
+
+    function jumpToEditManual(nis) {
+      switchAdminTab('manual');
+      document.getElementById('manNis').value = nis;
+      loadManualStudentSemester();
+    }
+
+    async function deleteStudentWithLock(nis) {
+      const { students } = computeAllAnalytics();
+      // Kunci Peringkat Historis (lockedRanks) bagi siswa yang bertahan sebelum menghapus
+      students.forEach(st => {
+        if (st.nis === nis) return;
+        if (!state.lockedRanks[st.nis]) state.lockedRanks[st.nis] = {};
+        for (let s = 1; s <= 5; s++) {
+          if (st.ranks.kelas[s] && st.ranks.kelas[s] !== '-' && !state.lockedRanks[st.nis][s]) {
+            state.lockedRanks[st.nis][s] = {
+              kelas: st.ranks.kelas[s],
+              paralel: st.ranks.paralel[s]
+            };
+          }
+        }
+      });
+
+      state.dataNilai = state.dataNilai.filter(r => r.nis !== nis);
+      state.dataTka = state.dataTka.filter(t => t.nis !== nis);
+      saveLocalState();
+
+      if (state.config.gasUrl) {
+        showLoading('Menghapus siswa & mengunci peringkat historis...');
+        await callGas({ action: 'deleteStudent', nis, lockedRanks: state.lockedRanks }).catch(() => {});
+        hideLoading();
+      }
+      renderAdminRankTable();
+      toast(`Siswa NIS ${nis} dihapus. Peringkat historis siswa lain telah dikunci.`, 'success');
+    }
+
+    function changeRankSource(val) {
+      state.config.rankSource = val;
+      saveLocalState();
+      renderAdminRankTable();
+    }
+
+    function toggleHideRankSetting(checked) {
+      state.config.hideRankStudent = checked;
+      saveLocalState();
+      if (state.config.gasUrl) callGas({ action: 'saveEligibleConfig', config: state.config }).catch(() => {});
+      toast(checked ? 'Peringkat disembunyikan dari Portal Siswa.' : 'Peringkat ditampilkan di Portal Siswa.', 'info');
+    }
+
+    function openClearAllModal1() {
+      openModal('clearAllModal1');
+    }
+
+    async function executeClearAllData() {
+      const phrase = document.getElementById('clearAllConfirmInput').value.trim();
+      if (phrase !== 'HAPUS SEMUA') {
+        toast('Frasa konfirmasi harus persis: HAPUS SEMUA', 'error');
+        return;
+      }
+      state.dataNilai = [];
+      state.dataTka = [];
+      state.lockedRanks = {};
+      saveLocalState();
+      if (state.config.gasUrl) {
+        showLoading('Menghapus seluruh data di Google Sheets...');
+        await callGas({ action: 'clearAllData' }).catch(() => {});
+        hideLoading();
+      }
+      closeModal('clearAllModal2');
+      document.getElementById('clearAllConfirmInput').value = '';
+      renderAllAdmin();
+      toast('Seluruh data berhasil dihapus.', 'success');
+    }
+
+    function exportRankExcel() {
+      const { students } = computeAllAnalytics();
+      const mode = document.getElementById('fltMode').value;
+      const rows = students.map((st, i) => {
+        const d = getDisplayAvgAndRanks(st, mode);
+        return {
+          No: i + 1, NIS: st.nis, NISN: st.nisn, Nama: st.nama, Kelas: st.kelas,
+          Sem: st.semCount, Rerata: fmtAvg(d.avg),
+          Peringkat_Kelas: d.rankKelas, Peringkat_Paralel: d.rankParalel,
+          Peringkat_Eligible: d.rankEligible, Status: st.status
+        };
+      });
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Peringkat');
+      XLSX.writeFile(wb, 'Rekap_Peringkat_SMALE028.xlsx');
+    }
+
+    function openImportOverrideModal() { openModal('importOverrideModal'); }
+
+    function handleImportOverrideExcel(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        if (!state.config.manualOverrides) state.config.manualOverrides = {};
+        rows.forEach(r => {
+          const nis = String(r.NIS || '').trim();
+          const mode = String(r.Mode || 'cum').trim();
+          if (!nis) return;
+          if (!state.config.manualOverrides[nis]) state.config.manualOverrides[nis] = {};
+          state.config.manualOverrides[nis][mode] = {
+            avg: r.Rerata, rankKelas: r.RankKelas, rankParalel: r.RankParalel
+          };
+        });
+        state.config.rankSource = 'MANUAL';
+        saveLocalState();
+        closeModal('importOverrideModal');
+        renderAllAdmin();
+        toast(`${rows.length} baris override diimpor.`, 'success');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /* ============================================================================
+     * TAB 2: SKOR TKA
+     * ============================================================================ */
+    function computeTkaRanks() {
+      const items = state.dataTka.map(t => {
+        const s = t.skor || {};
+        const arr = [s.bind, s.mtk, s.bing, s.pil1Score, s.pil2Score].filter(isValidScore).map(numScore);
+        return { id: t.nis, avg: arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null };
+      });
+      return computeCompetitionRanks(items);
+    }
+
+    function renderAdminTkaTable() {
+      document.getElementById('tkaSuggestionsInput').value = (state.config.tkaSuggestions || []).join(', ');
+      document.getElementById('tkaPilList').innerHTML = (state.config.tkaSuggestions || []).map(x => `<option value="${x}">`).join('');
+      const ranks = computeTkaRanks();
+      const tbody = document.getElementById('admTkaTbody');
+      if (state.dataTka.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Belum ada data Skor TKA.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = state.dataTka.map(t => {
+        const s = t.skor || {};
+        const arr = [s.bind, s.mtk, s.bing, s.pil1Score, s.pil2Score].filter(isValidScore).map(numScore);
+        const avg = arr.length ? (arr.reduce((a,b)=>a+b,0)/arr.length).toFixed(2) : '-';
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2 text-center font-bold">${ranks.get(t.nis) || '-'}</td>
+            <td class="px-3 py-2 tabular-nums">${t.nis}</td>
+            <td class="px-3 py-2 font-semibold">${t.nama}</td>
+            <td class="px-3 py-2">${t.kelas}</td>
+            <td class="px-3 py-2 text-center">${s.bind ?? '-'}</td>
+            <td class="px-3 py-2 text-center">${s.mtk ?? '-'}</td>
+            <td class="px-3 py-2 text-center">${s.bing ?? '-'}</td>
+            <td class="px-3 py-2">${s.pil1Name || '-'} (${s.pil1Score ?? '-'})</td>
+            <td class="px-3 py-2">${s.pil2Name || '-'} (${s.pil2Score ?? '-'})</td>
+            <td class="px-3 py-2 text-right font-bold">${avg}</td>
+            <td class="px-3 py-2 text-center">
+              <button onclick="deleteTka('${t.nis}')" class="p-1 text-rose-600 hover:bg-rose-50 rounded"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+      lucide.createIcons();
+    }
+
+    function saveTkaSuggestions() {
+      const raw = document.getElementById('tkaSuggestionsInput').value;
+      state.config.tkaSuggestions = raw.split(',').map(x => x.trim()).filter(Boolean);
+      saveLocalState();
+      renderAdminTkaTable();
+      toast('Daftar saran mapel pilihan disimpan.', 'success');
+    }
+
+    async function saveTkaSingle(e) {
+      e.preventDefault();
+      const rec = {
+        nis: document.getElementById('tkaNis').value.trim(),
+        nama: document.getElementById('tkaNama').value.trim(),
+        kelas: document.getElementById('tkaKelas').value.trim(),
+        skor: {
+          bind: document.getElementById('tkaBind').value,
+          mtk: document.getElementById('tkaMtk').value,
+          bing: document.getElementById('tkaBing').value,
+          pil1Name: document.getElementById('tkaPil1Name').value.trim(),
+          pil1Score: document.getElementById('tkaPil1Score').value,
+          pil2Name: document.getElementById('tkaPil2Name').value.trim(),
+          pil2Score: document.getElementById('tkaPil2Score').value,
+        }
+      };
+      const idx = state.dataTka.findIndex(x => x.nis === rec.nis);
+      if (idx >= 0) state.dataTka[idx] = rec; else state.dataTka.push(rec);
+      saveLocalState();
+      if (state.config.gasUrl) callGas({ action: 'upsertTkaSingle', record: rec }).catch(() => {});
+      renderAdminTkaTable();
+      toast('Skor TKA disimpan!', 'success');
+    }
+
+    async function deleteTka(nis) {
+      state.dataTka = state.dataTka.filter(x => x.nis !== nis);
+      saveLocalState();
+      if (state.config.gasUrl) callGas({ action: 'deleteTkaStudent', nis }).catch(() => {});
+      renderAdminTkaTable();
+      toast('Data TKA dihapus.', 'info');
+    }
+
+    function downloadTkaTemplate() {
+      const ws = XLSX.utils.json_to_sheet([{
+        NIS: '2023001', Nama: 'Contoh Siswa', Kelas: 'XII IPA 1',
+        B_Indonesia: 88, Matematika: 85, B_Inggris: 90,
+        Mapel_Pilihan_1: 'Fisika', Skor_Pilihan_1: 87,
+        Mapel_Pilihan_2: 'Kimia', Skor_Pilihan_2: 86
+      }]);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Skor_TKA');
+      XLSX.writeFile(wb, 'Template_Skor_TKA_SMALE028.xlsx');
+    }
+
+    function handleTkaUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async ev => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        const records = rows.map(r => ({
+          nis: String(r.NIS || '').trim(),
+          nama: String(r.Nama || '').trim(),
+          kelas: String(r.Kelas || '').trim(),
+          skor: {
+            bind: r.B_Indonesia, mtk: r.Matematika, bing: r.B_Inggris,
+            pil1Name: r.Mapel_Pilihan_1 || '', pil1Score: r.Skor_Pilihan_1,
+            pil2Name: r.Mapel_Pilihan_2 || '', pil2Score: r.Skor_Pilihan_2
+          }
+        })).filter(x => x.nis);
+        const map = new Map(state.dataTka.map(t => [t.nis, t]));
+        records.forEach(r => map.set(r.nis, r));
+        state.dataTka = Array.from(map.values());
+        saveLocalState();
+        if (state.config.gasUrl) callGas({ action: 'upsertTkaBulk', records }).catch(() => {});
+        renderAdminTkaTable();
+        toast(`${records.length} data Skor TKA diunggah!`, 'success');
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    /* ============================================================================
+     * TAB 3: UNGGAH LEGER EXCEL MULTI-SHEET
+     * ============================================================================ */
+    function downloadLegerTemplate() {
+      const wb = XLSX.utils.book_new();
+      const sampleRow = { NIS: '2023001', NISN: '0012345678', Nama: 'Budi Santoso', Kelas: 'XII IPA 1', Tahun_Pelajaran: '2025/2026' };
+      state.config.subjects.forEach(s => { sampleRow[s.code] = 85; });
+      for (let sem = 1; sem <= 5; sem++) {
+        const ws = XLSX.utils.json_to_sheet([sampleRow]);
+        XLSX.utils.book_append_sheet(wb, ws, `Semester ${sem}`);
+      }
+      XLSX.writeFile(wb, 'Template_Leger_SMALE028.xlsx');
+    }
+
+    function handleLegerFile(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const wb = XLSX.read(ev.target.result, { type: 'array' });
+        const parsed = [];
+        wb.SheetNames.forEach(shName => {
+          const m = shName.match(/[1-5]/);
+          const sem = m ? Number(m[0]) : 1;
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[shName]);
+          rows.forEach(r => {
+            const nis = String(r.NIS || '').trim();
+            if (!nis) return;
+            const nilai = {};
+            state.config.subjects.forEach(sub => {
+              if (r[sub.code] !== undefined) nilai[sub.code] = r[sub.code];
+              else if (r[sub.name] !== undefined) nilai[sub.code] = r[sub.name];
+            });
+            parsed.push({
+              id: `${nis}_S${sem}`,
+              nis,
+              nisn: padNisn(r.NISN),
+              nama: String(r.Nama || '').trim(),
+              kelas: String(r.Kelas || '').trim(),
+              semester: sem,
+              tahunPelajaran: String(r.Tahun_Pelajaran || '').trim(),
+              nilai
+            });
+          });
+        });
+        state.legerPreview = parsed;
+        document.getElementById('legerPreviewCard').classList.remove('hidden');
+        document.getElementById('legerPreviewCount').textContent = `${parsed.length} baris siap disimpan dari ${wb.SheetNames.length} sheet`;
+        const tbl = document.getElementById('legerPreviewTable');
+        tbl.innerHTML = `
+          <thead class="bg-slate-100 text-[11px] font-bold"><tr><th class="px-3 py-2">ID Unik</th><th class="px-3 py-2">NISN (10 Digit)</th><th class="px-3 py-2">Nama</th><th class="px-3 py-2">Kelas</th><th class="px-3 py-2">Sem</th></tr></thead>
+          <tbody class="divide-y divide-slate-100">${parsed.slice(0, 50).map(r => `<tr><td class="px-3 py-1.5">${r.id}</td><td class="px-3 py-1.5">${r.nisn}</td><td class="px-3 py-1.5">${r.nama}</td><td class="px-3 py-1.5">${r.kelas}</td><td class="px-3 py-1.5">${r.semester}</td></tr>`).join('')}</tbody>
+        `;
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function commitLegerPreview() {
+      if (state.legerPreview.length === 0) return;
+      const map = new Map(state.dataNilai.map(r => [r.id, r]));
+      state.legerPreview.forEach(r => map.set(r.id, r));
+      state.dataNilai = Array.from(map.values());
+      saveLocalState();
+      if (state.config.gasUrl) {
+        showLoading('Mengirim data leger batch ke Google Sheets...');
+        await callGas({ action: 'uploadBulk', records: state.legerPreview }).catch(() => {});
+        hideLoading();
+      }
+      state.legerPreview = [];
+      document.getElementById('legerPreviewCard').classList.add('hidden');
+      renderAllAdmin();
+      toast('Seluruh data leger berhasil disimpan!', 'success');
+    }
+
+    /* ============================================================================
+     * TAB 4: INPUT / EDIT MANUAL
+     * ============================================================================ */
+    function renderManualSubjectsGrid() {
+      document.getElementById('manSubjectsGrid').innerHTML = state.config.subjects.map(sub => `
+        <div>
+          <label class="block text-[10px] font-bold text-slate-600 truncate" title="${sub.name}">${sub.code} - ${sub.name}</label>
+          <input id="manSubj-${sub.code}" type="number" step="0.01" placeholder="-" class="w-full mt-1 px-2.5 py-1.5 text-xs rounded-lg border border-slate-300" />
+        </div>
+      `).join('');
+    }
+
+    function toggleMutasiBox() {
+      document.getElementById('manMutasiBox').classList.toggle('hidden', !document.getElementById('manIsMutasi').checked);
+    }
+
+    function addMutasiExtraRow(name = '', score = '') {
+      const div = document.createElement('div');
+      div.className = 'flex gap-2 mutasi-extra-row';
+      div.innerHTML = `
+        <input type="text" value="${name}" placeholder="Nama Mapel Sekolah Asal" class="flex-1 px-3 py-1.5 text-xs rounded-lg border border-purple-300 bg-white mut-name" />
+        <input type="number" step="0.01" value="${score}" placeholder="Nilai" class="w-24 px-3 py-1.5 text-xs rounded-lg border border-purple-300 bg-white mut-score" />
+        <button type="button" onclick="this.parentElement.remove()" class="px-2 text-rose-600"><i data-lucide="x" class="w-4 h-4"></i></button>
+      `;
+      document.getElementById('manMutasiRows').appendChild(div);
+      lucide.createIcons();
+    }
+
+    function loadManualStudentSemester() {
+      const nis = document.getElementById('manNis').value.trim();
+      const sem = Number(document.getElementById('manSem').value);
+      const rec = state.dataNilai.find(r => r.nis === nis && Number(r.semester) === sem);
+      document.getElementById('manMutasiRows').innerHTML = '';
+      if (!rec) {
+        state.config.subjects.forEach(s => {
+          const el = document.getElementById(`manSubj-${s.code}`);
+          if (el) el.value = '';
+        });
+        document.getElementById('manIsMutasi').checked = false;
+        toggleMutasiBox();
+        return;
+      }
+      document.getElementById('manNisn').value = padNisn(rec.nisn);
+      document.getElementById('manNama').value = rec.nama || '';
+      document.getElementById('manKelas').value = rec.kelas || '';
+      document.getElementById('manTapel').value = rec.tahunPelajaran || '';
+      state.config.subjects.forEach(s => {
+        const el = document.getElementById(`manSubj-${s.code}`);
+        if (el) el.value = rec.nilai?.[s.code] ?? '';
+      });
+      const isMut = !!(rec.nilai && rec.nilai._isMutasi);
+      document.getElementById('manIsMutasi').checked = isMut;
+      toggleMutasiBox();
+      if (Array.isArray(rec.nilai?._extraSubjects)) {
+        rec.nilai._extraSubjects.forEach(ex => addMutasiExtraRow(ex.name, ex.score));
+      }
+    }
+
+    function resetManualForm() {
+      ['manNis','manNisn','manNama','manKelas','manTapel'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('manIsMutasi').checked = false;
+      document.getElementById('manMutasiRows').innerHTML = '';
+      toggleMutasiBox();
+      renderManualSubjectsGrid();
+    }
+
+    async function saveManualRecord(e) {
+      e.preventDefault();
+      const nis = document.getElementById('manNis').value.trim();
+      const sem = Number(document.getElementById('manSem').value);
+      const nilai = {};
+      state.config.subjects.forEach(s => {
+        const v = document.getElementById(`manSubj-${s.code}`)?.value;
+        if (v !== '' && v !== undefined) nilai[s.code] = Number(v);
+      });
+      const isMut = document.getElementById('manIsMutasi').checked;
+      if (isMut) {
+        nilai._isMutasi = true;
+        const extras = [];
+        document.querySelectorAll('.mutasi-extra-row').forEach(row => {
+          const name = row.querySelector('.mut-name').value.trim();
+          const score = row.querySelector('.mut-score').value;
+          if (name && isValidScore(score)) extras.push({ name, score: Number(score) });
+        });
+        nilai._extraSubjects = extras;
+      }
+
+      const rec = {
+        id: `${nis}_S${sem}`,
+        nis,
+        nisn: padNisn(document.getElementById('manNisn').value),
+        nama: document.getElementById('manNama').value.trim(),
+        kelas: document.getElementById('manKelas').value.trim(),
+        semester: sem,
+        tahunPelajaran: document.getElementById('manTapel').value.trim(),
+        nilai
+      };
+
+      const idx = state.dataNilai.findIndex(r => r.id === rec.id);
+      if (idx >= 0) state.dataNilai[idx] = rec; else state.dataNilai.push(rec);
+      saveLocalState();
+      if (state.config.gasUrl) {
+        callGas({ action: isMut ? 'saveMutasiStudent' : 'upsertSingle', record: rec }).catch(() => {});
+      }
+      populateKelasFilter();
+      toast(`Data ${rec.nama} Semester ${sem} berhasil disimpan!`, 'success');
+    }
+
+    /* ============================================================================
+     * TAB 5: GRAFIK ANALITIK
+     * ============================================================================ */
+    function renderAdminCharts() {
+      const { students } = computeAllAnalytics();
+
+      // 1. Tren angkatan per semester
+      const semAvgs = [1,2,3,4,5].map(s => {
+        const vals = students.map(st => st.semAvgs[s]).filter(v => v !== null);
+        return vals.length ? Number((vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2)) : null;
+      });
+      if (charts.admTrend) charts.admTrend.destroy();
+      charts.admTrend = new Chart(document.getElementById('admTrendChart'), {
+        type: 'line',
+        data: { labels: ['Sem 1','Sem 2','Sem 3','Sem 4','Sem 5'], datasets: [{ label: 'Rerata Angkatan', data: semAvgs, borderColor: '#4f46e5', backgroundColor: 'rgba(79,70,229,0.1)', fill: true, tension: 0.3, spanGaps: true }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 2. Doughnut Status Eligible
+      const elCount = students.filter(s => s.status === 'Eligible').length;
+      const noCount = students.filter(s => s.status === 'Tidak Eligible').length;
+      const wtCount = students.filter(s => s.status === 'Menunggu Verifikasi').length;
+      if (charts.admPie) charts.admPie.destroy();
+      charts.admPie = new Chart(document.getElementById('admEligiblePie'), {
+        type: 'doughnut',
+        data: { labels: ['Eligible','Tidak Eligible','Menunggu Verifikasi'], datasets: [{ data: [elCount, noCount, wtCount], backgroundColor: ['#10b981','#f43f5e','#f59e0b'] }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 3. Sebaran Eligible per Kelas (Khusus Kelas XII)
+      const kMap = new Map();
+      students.filter(s => s.status === 'Eligible' && s.kelasNorm.startsWith('XII')).forEach(s => {
+        kMap.set(s.kelas, (kMap.get(s.kelas) || 0) + 1);
+      });
+      const kLabels = Array.from(kMap.keys()).sort();
+      if (charts.admKelas) charts.admKelas.destroy();
+      charts.admKelas = new Chart(document.getElementById('admKelasBar'), {
+        type: 'bar',
+        data: { labels: kLabels, datasets: [{ label: 'Jumlah Eligible', data: kLabels.map(k => kMap.get(k)), backgroundColor: '#6366f1', borderRadius: 6 }] },
+        options: { responsive: true, maintainAspectRatio: false }
+      });
+
+      // 4. Grafik terpisah per mata pelajaran
+      const grid = document.getElementById('admSubjectChartsGrid');
+      grid.innerHTML = '';
+      if (charts.subjCharts) charts.subjCharts.forEach(c => c.destroy());
+      charts.subjCharts = [];
+      state.config.subjects.forEach(sub => {
+        const card = document.createElement('div');
+        card.className = 'bg-white rounded-2xl border border-slate-200 shadow-sm p-4';
+        card.innerHTML = `<h4 class="text-xs font-bold text-slate-700 mb-2 truncate">${sub.name}</h4><div class="h-40"><canvas id="chSubj-${sub.code}"></canvas></div>`;
+        grid.appendChild(card);
+        const data = [1,2,3,4,5].map(s => {
+          const vals = students.map(st => st.records[s]?.nilai?.[sub.code]).filter(isValidScore).map(numScore);
+          return vals.length ? Number((vals.reduce((a,b)=>a+b,0)/vals.length).toFixed(2)) : null;
+        });
+        const ch = new Chart(document.getElementById(`chSubj-${sub.code}`), {
+          type: 'line',
+          data: { labels: ['S1','S2','S3','S4','S5'], datasets: [{ label: sub.code, data, borderColor: '#0ea5e9', tension: 0.3, spanGaps: true }] },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+        });
+        charts.subjCharts.push(ch);
+      });
+    }
+
+    /* ============================================================================
+     * TAB 6: KONFIGURASI, MAPEL, KEAMANAN
+     * ============================================================================ */
+    function renderConfigTab() {
+      document.getElementById('cfgQuota').value = state.config.quotaPct;
+      document.getElementById('cfgMinAvg').value = state.config.minAvg;
+      document.getElementById('cfgMinSem').value = state.config.minSem;
+      document.getElementById('cfgGasUrl').value = state.config.gasUrl || '';
+      document.getElementById('cfgInfoUrl').value = (state.config.infoImage || '').startsWith('http') ? state.config.infoImage : '';
+      document.getElementById('cfgAdminUser').value = state.config.adminUser;
+      document.getElementById('cfgAdminPass').value = state.config.adminPass;
+      renderSubjectsConfigList();
+    }
+
+    async function saveConfigFromUi() {
+      state.config.quotaPct = Number(document.getElementById('cfgQuota').value) || 40;
+      state.config.minAvg = Number(document.getElementById('cfgMinAvg').value) || 0;
+      state.config.minSem = Number(document.getElementById('cfgMinSem').value) || 5;
+      state.config.gasUrl = document.getElementById('cfgGasUrl').value.trim();
+      const imgUrl = document.getElementById('cfgInfoUrl').value.trim();
+      if (imgUrl) state.config.infoImage = imgUrl;
+      saveLocalState();
+      renderInfoBoard();
+      if (state.config.gasUrl) {
+        await callGas({ action: 'saveEligibleConfig', config: state.config, lockedRanks: state.lockedRanks }).catch(() => {});
+      }
+      toast('Konfigurasi berhasil disimpan!', 'success');
+    }
+
+    async function testGasConnection() {
+      const url = document.getElementById('cfgGasUrl').value.trim();
+      if (!url) return toast('Masukkan URL Web App GAS terlebih dahulu.', 'warning');
+      showLoading('Menguji koneksi GAS...');
+      try {
+        const res = await fetch(url + '?action=ping').then(r => r.json());
+        toast(res.ok ? 'Koneksi Google Sheets berhasil!' : 'Gagal terhubung.', res.ok ? 'success' : 'error');
+      } catch (e) {
+        toast('Error koneksi: ' + e.message, 'error');
+      } finally { hideLoading(); }
+    }
+
+    function copyShareLink() {
+      navigator.clipboard.writeText(window.location.href).then(() => toast('Link aplikasi disalin!', 'success'));
+    }
+
+    function fixAllNisnPadding() {
+      state.dataNilai.forEach(r => { r.nisn = padNisn(r.nisn); });
+      saveLocalState();
+      renderAllAdmin();
+      toast('Seluruh angka 0 depan NISN telah dipulihkan (10 digit).', 'success');
+    }
+
+    function resetLockedRanks() {
+      state.lockedRanks = {};
+      saveLocalState();
+      renderAdminRankTable();
+      toast('Kunci peringkat mutasi berhasil direset.', 'info');
+    }
+
+    function handleInfoImageUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 900;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          state.config.infoImage = canvas.toDataURL('image/jpeg', 0.78);
+          saveLocalState();
+          renderInfoBoard();
+          toast('Gambar papan informasi dikompresi & disimpan!', 'success');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveAdminSecurity() {
+      const u = document.getElementById('cfgAdminUser').value.trim();
+      const p = document.getElementById('cfgAdminPass').value;
+      if (!u || !p) return toast('Username & password wajib diisi.', 'error');
+      state.config.adminUser = u;
+      state.config.adminPass = p;
+      saveLocalState();
+      toast('Kredensial admin diperbarui!', 'success');
+    }
+
+    function clearLocalBrowserCache() {
+      localStorage.removeItem(STORAGE_KEYS.NILAI);
+      localStorage.removeItem(STORAGE_KEYS.TKA);
+      localStorage.removeItem(STORAGE_KEYS.CONFIG);
+      localStorage.removeItem(STORAGE_KEYS.LOCKED);
+      location.reload();
+    }
+
+    function renderSubjectsConfigList() {
+      document.getElementById('subjectsConfigList').innerHTML = state.config.subjects.map((sub, i) => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+          <span class="truncate"><b class="text-indigo-700">${sub.code}</b> — ${sub.name}</span>
+          <div class="flex items-center gap-1 shrink-0">
+            <button onclick="moveSubject(${i}, -1)" class="p-1 hover:bg-slate-200 rounded"><i data-lucide="arrow-up" class="w-3.5 h-3.5"></i></button>
+            <button onclick="moveSubject(${i}, 1)" class="p-1 hover:bg-slate-200 rounded"><i data-lucide="arrow-down" class="w-3.5 h-3.5"></i></button>
+            <button onclick="removeSubject(${i})" class="p-1 text-rose-600 hover:bg-rose-100 rounded"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+          </div>
+        </div>
+      `).join('');
+      lucide.createIcons();
+    }
+
+    function addSubject() {
+      const code = document.getElementById('newSubjCode').value.trim().toUpperCase();
+      const name = document.getElementById('newSubjName').value.trim();
+      if (!code || !name) return;
+      state.config.subjects.push({ code, name });
+      document.getElementById('newSubjCode').value = '';
+      document.getElementById('newSubjName').value = '';
+      saveLocalState();
+      renderSubjectsConfigList();
+    }
+    function moveSubject(i, dir) {
+      const j = i + dir;
+      if (j < 0 || j >= state.config.subjects.length) return;
+      const tmp = state.config.subjects[i];
+      state.config.subjects[i] = state.config.subjects[j];
+      state.config.subjects[j] = tmp;
+      saveLocalState();
+      renderSubjectsConfigList();
+    }
+    function removeSubject(i) {
+      state.config.subjects.splice(i, 1);
+      saveLocalState();
+      renderSubjectsConfigList();
+    }
+    function sortSubjectsAZ() {
+      state.config.subjects.sort((a, b) => a.name.localeCompare(b.name));
+      saveLocalState();
+      renderSubjectsConfigList();
+    }
+
+    /* ============================================================================
+     * INISIALISASI APLIKASI
+     * ============================================================================ */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadLocalState();
+      if (!state.config.gasUrl) {
+        state.config.gasUrl = DEFAULT_CONFIG.gasUrl;
+        saveLocalState();
+      }
+      renderInfoBoard();
+      lucide.createIcons();
+      syncFromGas(false);
+    });
+  </script>
+</body>
+</html>
